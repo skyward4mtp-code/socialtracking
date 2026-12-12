@@ -40,3 +40,7 @@ Mở http://127.0.0.1:8788/. `--http-only` tắt render nên một số nguồn 
 Tăng 24h/7d cần điểm lịch sử trước mốc đó (tối đa lệch 6 giờ). ER chỉ tính khi đủ các thành phần: Facebook reactions + comments + shares; Instagram likes + comments; TikTok likes + comments + shares; X likes + replies + reposts + quotes; Threads thêm shares. Thiếu chỉ số giữ null, không thay bằng 0. Thời gian bài và follower ghi riêng. Bài Facebook không có permalink đáng tin cậy dẫn về page. Không áp ngưỡng xếp hạng tài khoản nghệ sĩ lớn lên fanpage nhỏ.
 
 Các URL trong `facebook-seed-links.json` đã được quan sát trên feed công khai, dùng để bắt đầu khám phá permalink, không chứa số liệu cố định. Mỗi lần chạy đọc lại story và chỉ số thực tế. Nếu chưa đủ 5 bài thì hiển thị đúng số đọc được. Bài mới từ trang chính được gộp với kết quả permalink, sắp theo ngày đăng. Có thể bỏ sót nếu nền tảng ngừng trả dữ liệu hoặc nhiều bài xuất hiện giữa hai lần đọc.
+
+## Giao diện
+
+Bản giao diện mô phỏng phong cách trang tham khảo: nền đen/đỏ, banner, hai font tiêu đề, bảng tổng quan, biểu đồ so sánh, ô chọn nền tảng và các thẻ chỉ số. Ảnh `cover-supercar.jpg`, `photo-social.jpg` và hai font lấy từ repository trang tham khảo, ghi công Lê Hân và các tác giả gốc. Font credits tại `public/fonts/FONTS.md`, dùng cho fanpage phi thương mại. Dữ liệu Skyward và bộ cập nhật vẫn độc lập.

@@ -2,6 +2,7 @@
 import json
 import re
 import time
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 import sources
 
@@ -64,3 +65,27 @@ def fetch_public_posts(page_name, page=None):
     if not posts:
         raise sources.SocialError('Facebook public profile contains no stories')
     return posts
+
+def expand_public_posts(page_name, initial, previous):
+    found = {p['id']: p for p in initial}
+    seed_path = Path(__file__).with_name('facebook-seed-links.json')
+    seeds = json.loads(seed_path.read_text(encoding='utf-8')) if seed_path.exists() else []
+    urls = list(dict.fromkeys([p.get('url') for p in previous.get('posts', [])] + seeds))
+    seen = {p['url'] for p in initial}
+    attempts = 0
+    for url in urls:
+        # A permalink page can include additional public feed stories. All metrics are re-read,
+        # never seeded. Reels are obtained from those stories instead of the separate Watch UI.
+        if len(found) >= 5 or attempts >= 4:
+            break
+        if url in seen or not (isinstance(url, str) and url.startswith('https://www.facebook.com/' + page_name + '/posts/')):
+            continue
+        attempts += 1
+        try:
+            status, page = sources.http_get(url, sources.NAVIGATE)
+            if status == 200:
+                for item in parse_public_posts(page, page_name):
+                    found[item['id']] = item
+        except sources.SocialError:
+            continue
+    return sorted(found.values(), key=lambda x: -x['at'])[:5]

@@ -70,7 +70,8 @@ def read_platform(platform, previous, now):
     elif platform == 'instagram':
         value = sources.fetch_instagram(handle)
     elif platform == 'threads':
-        value = sources.fetch_threads(handle)
+        from threads_feed import fetch_threads
+        value = fetch_threads(handle)
     elif platform == 'tiktok':
         value = sources.fetch_tiktok(handle)
     else:

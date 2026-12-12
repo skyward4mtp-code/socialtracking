@@ -546,6 +546,8 @@ def parse_threads(page: str, username: str) -> Dict:
                 continue
             p = items[0].get("post") or {}  # a thread's first post; the next items are the author's follow-ups
             tp = p.get("text_post_app_info") or {}
+            if tp.get('is_reply') or tp.get('reply_to_post_id') or (tp.get('share_info') or {}).get('reposted_post') or (tp.get('pinned_post_info') or {}).get('is_pinned_to_profile'):
+                continue
             if not p.get("code") or (p.get("user") or {}).get("username") != username or p["code"] in posts:
                 continue  # also skips reposts of other accounts' posts
             posts[p["code"]] = {

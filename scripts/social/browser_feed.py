@@ -33,13 +33,16 @@ def facebook_feed(handle):
             close = page.get_by_role('button', name='Close', exact=True)
             if close.count() and close.first.is_visible():
                 close.first.click()
+            page.mouse.move(850, 700)
             for attempt in range(8):
                 for item in facebook.parse_public_posts(page.content(), handle):
                     found[item['id']] = item
                 pending, responses[:] = list(responses), []
+                print('facebook scroll %d: %d responses, %d post links' % (attempt, len(pending), page.locator('a[href*="/posts/"],a[href*="/reel/"]').count()), flush=True)
                 for response in pending:
                     try:
                         body = response.text()
+                        print('facebook feed response: %d bytes, %d story ids' % (len(body), body.count('"post_id"')), flush=True)
                         if len(body) <= 10000000:
                             for item in graphql_posts(body, handle):
                                 found[item['id']] = item

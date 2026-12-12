@@ -49,6 +49,11 @@ def converted_posts(platform, rows):
                        'rounded': bool(p.get('rounded')), 'permalink': platform != 'facebook' or bool(p.get('url'))})
     return result
 
+def merge_post_snapshots(current, previous, now):
+    combined = {p['url']: {**p, 'stale': True, 'observedAt': p.get('observedAt') or previous.get('postsAt')} for p in previous.get('posts', [])}
+    combined.update({p['url']: {**p, 'stale': False, 'observedAt': iso(now)} for p in current})
+    return sorted(combined.values(), key=lambda p: p['at'], reverse=True)[:5]
+
 def read_platform(platform, previous, now):
     handle = HANDLES[platform]
     if platform == 'facebook':
@@ -102,8 +107,18 @@ def read_platform(platform, previous, now):
         rounded = True
     if not valid_count(followers):
         raise sources.SocialError('missing followers')
+    converted = converted_posts(platform, posts) if posts is not None else previous.get('posts', [])
+    if platform == 'facebook' and posts is not None:
+        baseline = previous
+        if len(previous.get('posts', [])) < 5:
+            try:
+                seed = next(x for x in json.loads((ROOT / 'public/data.json').read_text(encoding='utf-8'))['accounts'] if x['id'] == 'facebook')
+                baseline = {**previous, 'posts': merge_post_snapshots(previous.get('posts', []), seed, int(datetime.fromisoformat(previous['postsAt']).timestamp()))} if previous.get('postsAt') else seed
+            except (OSError, ValueError, KeyError, StopIteration):
+                pass
+        converted = merge_post_snapshots(converted, baseline, now)
     return {'id': platform, 'followers': followers, 'rounded': rounded,
-            'updatedAt': iso(now), 'posts': converted_posts(platform, posts) if posts is not None else previous.get('posts', []),
+            'updatedAt': iso(now), 'posts': converted,
             'postsAt': iso(now) if posts is not None else posts_at,
             'postsChecked': (previous.get('postsChecked', 0) if platform == 'facebook' and now - previous.get('postsChecked', 0) < INTERVALS['facebook'] else now) if posts is not None or posts_error else previous.get('postsChecked', 0),
             'postsStatus': 'unavailable' if posts_error else ('ready' if posts is not None else previous.get('postsStatus', 'unavailable')),

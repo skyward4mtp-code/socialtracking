@@ -5,3 +5,5 @@
 
 @media(max-width:760px){.comparison{overflow-x:auto;overflow-y:hidden}.comparison svg{min-width:800px}.chart{overflow-x:auto}.chart svg{min-width:700px}}
 @media(max-width:480px){.brand{font-size:12.5px;letter-spacing:.01em}.banner-note{display:none}.header-actions{flex-shrink:0}.header-inner{gap:6px}.intro{min-height:250px}}
+
+.old-post{color:#e4a950;font-size:9px;display:inline-block;margin-top:5px}.intro{grid-template-columns:minmax(0,1fr) 320px}@media(max-width:1100px){.intro{grid-template-columns:minmax(0,1fr) 260px}.live-status{display:none}}@media(min-width:761px) and (max-width:950px){.intro{grid-template-columns:minmax(0,1fr) 220px}.intro h1{font-size:38px}}@media(min-width:481px) and (max-width:760px){.intro{grid-template-columns:minmax(0,1fr) 180px}}

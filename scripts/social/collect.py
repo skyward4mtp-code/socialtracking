@@ -57,7 +57,7 @@ def read_platform(platform, previous, now):
             raise sources.SocialError('Facebook public profile unavailable')
         value = sources.parse_fb_page(page)
         direct_posts = facebook.parse_public_posts(page, handle)
-        if os.environ.get('SOCIAL_BROWSER') == '1' and now - previous.get('postsChecked', 0) >= INTERVALS['facebook']:
+        if os.environ.get('SOCIAL_BROWSER') == '1':
             try:
                 from browser_feed import facebook_feed
                 expanded = facebook_feed(handle)

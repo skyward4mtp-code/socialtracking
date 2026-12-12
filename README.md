@@ -12,9 +12,9 @@ Lần đầu dùng lịch sử thật ban đầu từ Facebook và Threads. Từ
 
 | Nền tảng | Phương pháp |
 | --- | --- |
-| Facebook | Đọc story JSON công khai từ trang chính (ngày đăng, permalink, cảm xúc, bình luận, chia sẻ); Page Plugin dự phòng nếu trang chính không trả story |
+| Facebook | Story JSON từ trang chính và permalink đã xác minh; gộp theo post ID, sắp theo ngày đăng, lấy 5 bài gồm cả Reels; cuộn browser dự phòng |
 | Instagram | Website khi có IG_SESSION; public embed khi chưa có (follower có thể làm tròn) |
-| Threads | Trang public, thường chỉ trả khoảng 4 bài |
+| Threads | Gộp tab Threads và Media công khai; giữ 4 bài gốc hiện có theo lựa chọn của chủ web; loại ghim cũ, replies và repost |
 | TikTok | Trang public + creator embed + video (video khoảng 2 giờ) |
 | X | FxTwitter (follower) + website khi có X_SESSION (bài khoảng 30 phút) |
 
@@ -26,7 +26,7 @@ Facebook có thể chỉ nhúng một số bài trong phản hồi công khai. W
 
 ## Chạy trên máy
 
-Python 3.12+, Chrome (`CHROME_BIN` nếu cần), không cần pip. Chrome render bằng profile tạm, không đọc profile cá nhân, giữ sandbox.
+Python 3.12+, Chrome (`CHROME_BIN` nếu cần). Bộ cuộn feed dự phòng dùng Playwright: `python -m pip install -r scripts/social/requirements.txt`, bật `SOCIAL_BROWSER=1`. Chrome dùng profile tạm, giữ sandbox. Không cần Playwright khi chỉ đọc HTTP.
 
 ```sh
 python scripts/social/collect.py
@@ -38,3 +38,5 @@ Mở http://127.0.0.1:8788/. `--http-only` tắt render nên một số nguồn 
 ## Cách tính
 
 Tăng 24h/7d cần điểm lịch sử trước mốc đó (tối đa lệch 6 giờ). ER chỉ tính khi đủ các thành phần: Facebook reactions + comments + shares; Instagram likes + comments; TikTok likes + comments + shares; X likes + replies + reposts + quotes; Threads thêm shares. Thiếu chỉ số giữ null, không thay bằng 0. Thời gian bài và follower ghi riêng. Bài Facebook không có permalink đáng tin cậy dẫn về page. Không áp ngưỡng xếp hạng tài khoản nghệ sĩ lớn lên fanpage nhỏ.
+
+Các URL trong `facebook-seed-links.json` đã được quan sát trên feed công khai, dùng để bắt đầu khám phá permalink, không chứa số liệu cố định. Mỗi lần chạy đọc lại story và chỉ số thực tế. Nếu chưa đủ 5 bài thì hiển thị đúng số đọc được. Bài mới từ trang chính được gộp với kết quả permalink, sắp theo ngày đăng. Có thể bỏ sót nếu nền tảng ngừng trả dữ liệu hoặc nhiều bài xuất hiện giữa hai lần đọc.

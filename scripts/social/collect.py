@@ -57,6 +57,14 @@ def read_platform(platform, previous, now):
             raise sources.SocialError('Facebook public profile unavailable')
         value = sources.parse_fb_page(page)
         direct_posts = facebook.parse_public_posts(page, handle)
+        if os.environ.get('SOCIAL_BROWSER') == '1' and now - previous.get('postsChecked', 0) >= INTERVALS['facebook']:
+            try:
+                from browser_feed import facebook_feed
+                expanded = facebook_feed(handle)
+                if len(expanded) > len(direct_posts):
+                    direct_posts = expanded
+            except Exception as error:
+                print('facebook browser: ' + type(error).__name__, flush=True)
         if direct_posts:
             value.update(latest=direct_posts, source='public-profile')
     elif platform == 'instagram':
@@ -95,7 +103,7 @@ def read_platform(platform, previous, now):
     return {'id': platform, 'followers': followers, 'rounded': rounded,
             'updatedAt': iso(now), 'posts': converted_posts(platform, posts) if posts is not None else previous.get('posts', []),
             'postsAt': iso(now) if posts is not None else posts_at,
-            'postsChecked': now if posts is not None or posts_error else previous.get('postsChecked', 0),
+            'postsChecked': (previous.get('postsChecked', 0) if platform == 'facebook' and now - previous.get('postsChecked', 0) < INTERVALS['facebook'] else now) if posts is not None or posts_error else previous.get('postsChecked', 0),
             'postsStatus': 'unavailable' if posts_error else ('ready' if posts is not None else previous.get('postsStatus', 'unavailable')),
             'source': value.get('source') or 'public', 'state': 'ready', 'checkedAt': iso(now)}
 

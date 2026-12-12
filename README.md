@@ -12,7 +12,7 @@ Lần đầu dùng lịch sử thật ban đầu từ Facebook và Threads. Từ
 
 | Nền tảng | Phương pháp |
 | --- | --- |
-| Facebook | Trang public + Page Plugin (bài đăng khoảng 30 phút) |
+| Facebook | Đọc story JSON công khai từ trang chính (ngày đăng, permalink, cảm xúc, bình luận, chia sẻ); Page Plugin dự phòng nếu trang chính không trả story |
 | Instagram | Website khi có IG_SESSION; public embed khi chưa có (follower có thể làm tròn) |
 | Threads | Trang public, thường chỉ trả khoảng 4 bài |
 | TikTok | Trang public + creator embed + video (video khoảng 2 giờ) |
@@ -21,6 +21,8 @@ Lần đầu dùng lịch sử thật ban đầu từ Facebook và Threads. Từ
 Instagram chính xác/bài gần đây và bài X cần GitHub Actions secrets `IG_SESSION` / `X_SESSION` của tài khoản phụ bạn quản lý. Cấu trúc giống trang mẫu: IG JSON `cookie`, `ua`; X thêm `bearer`. Không gửi cookie qua chat, không commit secrets. Phiên bị từ chối: nghỉ 3 giờ, thay phiên thì thử lại ngay. Khi không có phiên, vẫn thử các nguồn công khai. Không cần dịch vụ trả phí.
 
 Nhánh `social-data` chỉ chứa chỉ số công khai; SQLite có fingerprint một chiều để nhận biết đổi phiên, không lưu cookie/token. Không lưu dữ liệu riêng vào nhánh này.
+
+Facebook có thể chỉ nhúng một số bài trong phản hồi công khai. Web ghi rõ số bài đọc được, không khẳng định đã đọc đủ 5 bài. Không lấy số bình luận người dùng làm số của bài viết, không ghép chỉ số giữa các bài. Các số trong story JSON là số nguyên trực tiếp, không suy ra từ nhãn rút gọn. Instagram/X tiếp tục dùng nguồn công khai; chưa thiết lập phiên đăng nhập.
 
 ## Chạy trên máy
 

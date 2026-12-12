@@ -9,6 +9,7 @@ import sqlite3
 import time
 from datetime import datetime, timezone
 import sources
+import facebook
 
 ROOT = Path(__file__).resolve().parents[2]
 HANDLES = {'facebook': 'skywardmtp', 'instagram': 'skyward.about.mtp',
@@ -45,13 +46,19 @@ def converted_posts(platform, rows):
             continue
         result.append({'url': url, 'title': p.get('text') or 'Bài viết', 'at': iso(p['at']),
                        'likes': likes, 'comments': comments, 'shares': shares,
-                       'rounded': bool(p.get('rounded')), 'permalink': platform != 'facebook'})
+                       'rounded': bool(p.get('rounded')), 'permalink': platform != 'facebook' or bool(p.get('url'))})
     return result
 
 def read_platform(platform, previous, now):
     handle = HANDLES[platform]
     if platform == 'facebook':
-        value = sources.fetch_facebook(handle)
+        status, page = sources.http_get(sources.FB_PAGE % handle, sources.NAVIGATE)
+        if status != 200:
+            raise sources.SocialError('Facebook public profile unavailable')
+        value = sources.parse_fb_page(page)
+        direct_posts = facebook.parse_public_posts(page, handle)
+        if direct_posts:
+            value.update(latest=direct_posts, source='public-profile')
     elif platform == 'instagram':
         value = sources.fetch_instagram(handle)
     elif platform == 'threads':
@@ -66,7 +73,9 @@ def read_platform(platform, previous, now):
     if platform in INTERVALS and now - previous.get('postsChecked', 0) >= INTERVALS[platform]:
         try:
             if platform == 'facebook':
-                posts = sources.fetch_facebook_posts(handle, value.get('name') or handle, value.get('latest'))
+                if posts is None:
+                    profile = sources.fetch_facebook(handle)
+                    posts = sources.fetch_facebook_posts(handle, profile.get('name') or handle, profile.get('latest'))
             elif platform == 'tiktok':
                 ids = sources.tiktok_video_ids(handle)[:5]
                 posts = [p for p in (sources.fetch_tiktok_video(handle, v) for v in ids) if p]

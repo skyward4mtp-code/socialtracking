@@ -1,0 +1,68 @@
+name: Skyward social · every 15 minutes
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: skyward-social
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore public metric history
+        working-directory: source
+        shell: bash
+        run: |
+          mkdir -p ../state
+          if git ls-remote --exit-code --heads origin social-data > /dev/null; then
+            git fetch --depth=1 origin social-data
+            git worktree add ../state FETCH_HEAD
+          else
+            code=$?
+            if [ "$code" != 2 ]; then exit "$code"; fi
+            git -C ../state init -b social-data
+            cp scripts/social/initial-history.sqlite ../state/history.sqlite
+          fi
+      - name: Read Facebook, Instagram, Threads, TikTok and X
+        working-directory: source
+        env:
+          IG_SESSION: ${{ secrets.IG_SESSION }}
+          X_SESSION: ${{ secrets.X_SESSION }}
+        run: python scripts/social/collect.py --database ../state/history.sqlite --out ../state/data.json
+      - name: Publish public metrics and retain history
+        working-directory: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add data.json history.sqlite
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update Skyward public social metrics"
+          gh auth setup-git
+          git push "https://github.com/$REPOSITORY.git" HEAD:refs/heads/social-data
+      - name: Prepare site with this run's metrics
+        run: cp state/data.json source/public/data.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: source/public
+      - uses: actions/deploy-pages@v4
+        id: deployment
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}

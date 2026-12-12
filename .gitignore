@@ -1,0 +1,6 @@
+.social-data/
+__pycache__/
+*.pyc
+.env
+.env.*
+.tmp/

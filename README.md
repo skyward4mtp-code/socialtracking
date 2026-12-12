@@ -1,0 +1,38 @@
+# Skyward · Social Tracking
+
+Theo dõi Facebook, Instagram, Threads, TikTok và X của Skyward, bằng cùng phương pháp đọc trang công khai/khung nhúng với [trang tham khảo](https://github.com/lehanrilee/SonTung-tracking). Bộ đọc nguồn và ghi công: [PROVENANCE](scripts/social/PROVENANCE.md).
+
+## Tự cập nhật
+
+GitHub Actions chạy khoảng mỗi 15 phút, lưu lịch sử SQLite và JSON trên nhánh `social-data`, sau đó đăng website lên GitHub Pages. GitHub có thể chạy trễ; trên web luôn ghi thời gian từng số liệu. Có thể chạy tay tại Actions → Skyward social → Run workflow. Cần bật Pages với Source = GitHub Actions.
+
+Lần đầu dùng lịch sử thật ban đầu từ Facebook và Threads. Từng nền tảng lỗi độc lập: giữ số gần nhất, đánh dấu cũ; chưa từng đọc được thì hiển thị —. Số làm tròn có ≈ và không dùng tính tăng trưởng. Lưu một điểm mỗi giờ, hiển thị tối đa 1000 điểm gần nhất. Nút Làm mới tải bản xuất gần nhất, không gửi yêu cầu thu thập tới mạng xã hội.
+
+## Nguồn giống trang mẫu
+
+| Nền tảng | Phương pháp |
+| --- | --- |
+| Facebook | Trang public + Page Plugin (bài đăng khoảng 30 phút) |
+| Instagram | Website khi có IG_SESSION; public embed khi chưa có (follower có thể làm tròn) |
+| Threads | Trang public, thường chỉ trả khoảng 4 bài |
+| TikTok | Trang public + creator embed + video (video khoảng 2 giờ) |
+| X | FxTwitter (follower) + website khi có X_SESSION (bài khoảng 30 phút) |
+
+Instagram chính xác/bài gần đây và bài X cần GitHub Actions secrets `IG_SESSION` / `X_SESSION` của tài khoản phụ bạn quản lý. Cấu trúc giống trang mẫu: IG JSON `cookie`, `ua`; X thêm `bearer`. Không gửi cookie qua chat, không commit secrets. Phiên bị từ chối: nghỉ 3 giờ, thay phiên thì thử lại ngay. Khi không có phiên, vẫn thử các nguồn công khai. Không cần dịch vụ trả phí.
+
+Nhánh `social-data` chỉ chứa chỉ số công khai; SQLite có fingerprint một chiều để nhận biết đổi phiên, không lưu cookie/token. Không lưu dữ liệu riêng vào nhánh này.
+
+## Chạy trên máy
+
+Python 3.12+, Chrome (`CHROME_BIN` nếu cần), không cần pip. Chrome render bằng profile tạm, không đọc profile cá nhân, giữ sandbox.
+
+```sh
+python scripts/social/collect.py
+python -m http.server 8788 --bind 127.0.0.1 --directory public
+```
+
+Mở http://127.0.0.1:8788/. `--http-only` tắt render nên một số nguồn có thể thiếu. SQLite local ở `.social-data/history.sqlite`, public JSON ở `public/data.json`. Tests: `python -m unittest discover -s scripts/social -p 'test_*.py'`.
+
+## Cách tính
+
+Tăng 24h/7d cần điểm lịch sử trước mốc đó (tối đa lệch 6 giờ). ER chỉ tính khi đủ các thành phần: Facebook reactions + comments + shares; Instagram likes + comments; TikTok likes + comments + shares; X likes + replies + reposts + quotes; Threads thêm shares. Thiếu chỉ số giữ null, không thay bằng 0. Thời gian bài và follower ghi riêng. Bài Facebook không có permalink đáng tin cậy dẫn về page. Không áp ngưỡng xếp hạng tài khoản nghệ sĩ lớn lên fanpage nhỏ.

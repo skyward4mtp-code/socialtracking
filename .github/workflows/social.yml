@@ -56,7 +56,19 @@ jobs:
           gh auth setup-git
           git push "https://github.com/$REPOSITORY.git" HEAD:refs/heads/social-data
       - name: Prepare site with this run's metrics
-        run: cp state/data.json source/public/data.json
+        shell: bash
+        run: |
+          cp state/data.json source/public/data.json
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          page = Path('source/public/index.html')
+          version = os.environ['GITHUB_SHA'][:12]
+          html = page.read_text(encoding='utf-8')
+          html = html.replace('src="app.js"', 'src="app.js?v=' + version + '"')
+          html = html.replace('href="style.css"', 'href="style.css?v=' + version + '"')
+          page.write_text(html, encoding='utf-8')
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

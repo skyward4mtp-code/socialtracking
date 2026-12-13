@@ -44,3 +44,7 @@ Các URL trong `facebook-seed-links.json` đã được quan sát trên feed cô
 ## Giao diện
 
 Bản giao diện mô phỏng phong cách trang tham khảo: nền đen/đỏ, banner, hai font tiêu đề, bảng tổng quan, biểu đồ so sánh, ô chọn nền tảng và các thẻ chỉ số. Ảnh `cover-supercar.jpg`, `photo-social.jpg` và hai font lấy từ repository trang tham khảo, ghi công Lê Hân và các tác giả gốc. Font credits tại `public/fonts/FONTS.md`, dùng cho fanpage phi thương mại. Dữ liệu Skyward và bộ cập nhật vẫn độc lập.
+
+## Thiết lập Instagram trên Windows
+
+Chạy `ket-noi-instagram.cmd`: cài thư viện vào `.tmp/ig-setup-packages`, mở Chrome bằng profile tạm để chủ tài khoản tự đăng nhập/xác minh. Sau khi thấy trang chủ Instagram, quay lại cửa sổ lệnh, nhấn Enter, rồi nhập `LUU` để đồng ý lưu phiên vào GitHub Actions secret `IG_SESSION` của đúng repo này. Chương trình dùng phiên GitHub hiện có trong Git Credential Manager, mã hoá phiên bằng public key GitHub, không in hoặc lưu cookie/token/mật khẩu ra file. Sau đó tự chạy workflow để kiểm tra. Chrome mặc định đóng và phiên tạm bị huỷ sau thiết lập. Không nhập mật khẩu/cookie vào chat. Việc đăng nhập trong trình duyệt của Codex chỉ xác nhận tài khoản hoạt động, không tự chuyển phiên sang runner GitHub.

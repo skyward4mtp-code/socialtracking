@@ -75,11 +75,13 @@ def github_api(token, path, method='GET', payload=None):
     except urllib.error.HTTPError as error:
         raise SetupError(f'GitHub tra HTTP {error.code}. Khong in thong tin dang nhap.') from None
 
-def save_session(token, session):
+def save_session(token, session, secret_name='IG_SESSION'):
+    if secret_name not in ('IG_SESSION', 'THREADS_SESSION'):
+        raise SetupError('Unsupported session destination')
     from nacl.public import PublicKey, SealedBox
     key = github_api(token, '/actions/secrets/public-key')
     encrypted = SealedBox(PublicKey(base64.b64decode(key['key']))).encrypt(json.dumps(session).encode())
-    github_api(token, '/actions/secrets/IG_SESSION', 'PUT',
+    github_api(token, '/actions/secrets/' + secret_name, 'PUT',
                {'key_id': key['key_id'], 'encrypted_value': base64.b64encode(encrypted).decode()})
 
 async def main():

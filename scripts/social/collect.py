@@ -137,7 +137,7 @@ def collect(db_path, output):
         jobs = {}
         for platform in HANDLES:
             old = saved.get(platform, {})
-            secret = os.environ.get('IG_SESSION' if platform == 'instagram' else 'X_SESSION', '') if platform in ('instagram', 'x') else ''
+            secret = os.environ.get({'instagram': 'IG_SESSION', 'threads': 'THREADS_SESSION', 'x': 'X_SESSION'}[platform], '') if platform in ('instagram', 'threads', 'x') else ''
             fingerprint = hashlib.sha256(secret.encode()).hexdigest()[:12]
             if old.get('retryAfter', 0) > now and old.get('sessionFingerprint') == fingerprint:
                 results.append(old)
@@ -150,7 +150,8 @@ def collect(db_path, output):
             except Exception as error:
                 item = {**saved.get(platform, {}), 'id': platform, 'state': 'stale' if saved.get(platform, {}).get('updatedAt') else 'unavailable', 'checkedAt': iso(now)}
                 # Never log exception messages, headers, responses or session data.
-                if isinstance(error, (sources.IgLoginError, sources.XLoginError)):
+                from threads_feed import ThreadsLoginError
+                if isinstance(error, (sources.IgLoginError, sources.XLoginError, ThreadsLoginError)):
                     item['retryAfter'] = now + 10800
                 print(f'{platform}: {item["state"]} ({type(error).__name__})', flush=True)
             else:

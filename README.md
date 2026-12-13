@@ -52,3 +52,7 @@ Chạy `ket-noi-instagram.cmd`: cài thư viện vào `.tmp/ig-setup-packages`, 
 ### Dùng phiên Chrome thường đã đăng nhập
 
 Chạy `luu-phien-instagram.cmd`, không chạy lại luồng đăng nhập cũ. Trong Chrome đang ở instagram.com, mở DevTools (F12) → Application/Ứng dụng → Storage → Cookies → https://www.instagram.com. Chủ tài khoản tự sao chép cột Value của `sessionid` và `csrftoken` vào hai ô che của công cụ trên máy. Không gửi cookie vào chat, không chụp cột Value. Công cụ không đọc profile/cơ sở dữ liệu Chrome, không xuất file cookie; sau xác nhận của chủ tài khoản, gửi phiên bằng public-key encryption tới secret IG_SESSION của đúng repo socialtracking và chạy workflow. User-Agent là tùy chọn. Đây là bước nhập phiên thủ công; đăng nhập Chrome thành công chưa có nghĩa GitHub đã nhận phiên.
+
+### Kết nối Threads
+
+Đăng nhập Threads trong Chrome thường, mở hồ sơ Skyward, rồi chạy `luu-phien-threads.cmd`. Nhập Value của `sessionid` và `csrftoken` thuộc `https://www.threads.com` vào cửa sổ riêng trên máy, tương tự Instagram. Công cụ mã hóa vào secret `THREADS_SESSION` và chạy workflow; không dùng cookie Instagram cho Threads. Bộ đọc lấy query hồ sơ từ trang đăng nhập, đọc tối đa 12 mục và chọn tối đa 5 bài gốc mới nhất của đúng Skyward. Khi chưa có phiên vẫn dùng Threads/Media công khai. Khi phiên bị từ chối, giữ dữ liệu cũ và thử lại sau 3 giờ; thay phiên sẽ thử ngay. Cần kiểm tra một lần chạy với phiên thật để xác nhận kết quả, không đảm bảo luôn đủ 5 bài nếu nền tảng giới hạn dữ liệu.

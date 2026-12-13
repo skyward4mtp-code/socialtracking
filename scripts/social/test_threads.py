@@ -35,6 +35,17 @@ class ThreadsTests(unittest.TestCase):
         self.assertEqual(request.call_args.args[2]['doc_id'], '123')
         self.assertEqual(json.loads(request.call_args.args[2]['variables'])['userID'], '75086330788')
 
+    def test_authenticated_profile_follows_cursor(self):
+        query = {'queryName': 'BarcelonaProfileThreadsTabDirectWWWQuery', 'queryID': '123', 'variables': {'userID': '75086330788'}}
+        html = page([post('a', 1)]) + '<script type="application/json">' + json.dumps(query) + '</script>'
+        html += '"DTSGInitialData",[],{"token":"d"} "LSD",[],{"token":"l"} "actorID":"123"'
+        first = json.dumps({'items': [post('b', 2)], 'page_info': {'has_next_page': True, 'end_cursor': 'cursor'}})
+        second = json.dumps({'items': [post(str(i), i) for i in range(3, 7)]})
+        with patch.object(threads_feed, 'signed_request', side_effect=[html, first, second]) as request:
+            result = threads_feed.fetch_authenticated('skyward.about.mtp', json.dumps({'cookie': 'sessionid=a; csrftoken=b'}))
+        self.assertEqual(len(result['latest']), 5)
+        self.assertEqual(json.loads(request.call_args.args[2]['variables'])['after'], 'cursor')
+
     def test_excludes_pins_replies_reposts_and_other_authors(self):
         html = page([post('root', 20), post('pin', 1, {'pinned_post_info': {'is_pinned_to_profile': True}}),
                      post('reply', 25, {'is_reply': True}), post('repost', 24, {'share_info': {'reposted_post': {'id': 'other'}}}),

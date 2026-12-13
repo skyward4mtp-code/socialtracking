@@ -72,21 +72,39 @@ def fetch_authenticated(username, raw):
         # Use only the profile query and target user selected by this page.
         if not variables.get('userID'):
             raise sources.SocialError('Threads profile owner missing')
-        response = signed_request('https://www.threads.com/api/graphql',
-            dict(headers, **{'X-FB-LSD': lsd.group(1), 'X-FB-Friendly-Name': query['queryName'],
-                            'Origin': 'https://www.threads.com', 'Referer': url,
-                            'Content-Type': 'application/x-www-form-urlencoded'}),
-            {'fb_dtsg': dtsg.group(1), 'lsd': lsd.group(1), 'doc_id': query['queryID'],
-             'fb_api_req_friendly_name': query['queryName'], 'variables': json.dumps(variables)})
+        seen_cursors = set()
+        for _ in range(3):
+            response = signed_request('https://www.threads.com/api/graphql',
+                dict(headers, **{'X-FB-LSD': lsd.group(1), 'X-FB-Friendly-Name': query['queryName'],
+                                'Origin': 'https://www.threads.com', 'Referer': url,
+                                'Content-Type': 'application/x-www-form-urlencoded'}),
+                {'fb_dtsg': dtsg.group(1), 'lsd': lsd.group(1), 'doc_id': query['queryID'],
+                 'fb_api_req_friendly_name': query['queryName'], 'variables': json.dumps(variables)})
+            try:
+                payload = json.loads(response.removeprefix('for (;;);'))
+            except ValueError:
+                raise sources.SocialError('Invalid Threads profile response') from None
+            if payload.get('errors') or payload.get('error'):
+                raise ThreadsLoginError('Threads rejected profile query')
+            # Reuse the same target-author, root-post and repost filters as public HTML.
+            wrapped = '<meta name="description" content="0 Followers"><script type="application/json">' + json.dumps(payload) + '</script>'
+            rows = sources.parse_threads(wrapped, username)['latest']
+            posts.update({p['id']: p for p in rows})
+            infos = [o['page_info'] for o in sources._dicts(payload) if isinstance(o.get('page_info'), dict)]
+            info = next((i for i in infos if i.get('has_next_page') and i.get('end_cursor')), {})
+            print('threads: profile page posts=%s next=%s' % (len(rows), bool(info)), flush=True)
+            cursor = info.get('end_cursor')
+            if len(posts) >= 5 or not cursor or cursor in seen_cursors:
+                break
+            seen_cursors.add(cursor)
+            variables['after'] = cursor
+    if len(posts) < 5:
+        media_page = signed_request(url + '/media', headers)
         try:
-            payload = json.loads(response.removeprefix('for (;;);'))
-        except ValueError:
-            raise sources.SocialError('Invalid Threads profile response') from None
-        if payload.get('errors') or payload.get('error'):
-            raise ThreadsLoginError('Threads rejected profile query')
-        # Reuse the same target-author, root-post and repost filters as public HTML.
-        wrapped = '<meta name="description" content="0 Followers"><script type="application/json">' + json.dumps(payload) + '</script>'
-        posts.update({p['id']: p for p in sources.parse_threads(wrapped, username)['latest']})
+            media = sources.parse_threads(media_page, username)
+            posts.update({p['id']: p for p in media['latest']})
+        except sources.SocialError:
+            pass
     primary.update(latest=sorted(posts.values(), key=lambda p: -(p.get('at') or 0))[:5], source='login')
     return primary
 

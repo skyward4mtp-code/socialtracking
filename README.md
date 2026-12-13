@@ -48,3 +48,7 @@ Bản giao diện mô phỏng phong cách trang tham khảo: nền đen/đỏ, b
 ## Thiết lập Instagram trên Windows
 
 Chạy `ket-noi-instagram.cmd`: cài thư viện vào `.tmp/ig-setup-packages`, mở Chrome bằng profile tạm để chủ tài khoản tự đăng nhập/xác minh. Sau khi thấy trang chủ Instagram, quay lại cửa sổ lệnh, nhấn Enter, rồi nhập `LUU` để đồng ý lưu phiên vào GitHub Actions secret `IG_SESSION` của đúng repo này. Chương trình dùng phiên GitHub hiện có trong Git Credential Manager, mã hoá phiên bằng public key GitHub, không in hoặc lưu cookie/token/mật khẩu ra file. Sau đó tự chạy workflow để kiểm tra. Chrome mặc định đóng và phiên tạm bị huỷ sau thiết lập. Không nhập mật khẩu/cookie vào chat. Việc đăng nhập trong trình duyệt của Codex chỉ xác nhận tài khoản hoạt động, không tự chuyển phiên sang runner GitHub.
+
+### Dùng phiên Chrome thường đã đăng nhập
+
+Chạy `luu-phien-instagram.cmd`, không chạy lại luồng đăng nhập cũ. Trong Chrome đang ở instagram.com, mở DevTools (F12) → Application/Ứng dụng → Storage → Cookies → https://www.instagram.com. Chủ tài khoản tự sao chép cột Value của `sessionid` và `csrftoken` vào hai ô che của công cụ trên máy. Không gửi cookie vào chat, không chụp cột Value. Công cụ không đọc profile/cơ sở dữ liệu Chrome, không xuất file cookie; sau xác nhận của chủ tài khoản, gửi phiên bằng public-key encryption tới secret IG_SESSION của đúng repo socialtracking và chạy workflow. User-Agent là tùy chọn. Đây là bước nhập phiên thủ công; đăng nhập Chrome thành công chưa có nghĩa GitHub đã nhận phiên.

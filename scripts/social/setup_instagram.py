@@ -7,6 +7,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / '.tmp/ig-setup-packages'))
@@ -15,6 +16,31 @@ COOKIE_NAMES = {'sessionid', 'csrftoken', 'ds_user_id', 'ig_did', 'mid', 'rur'}
 
 class SetupError(Exception):
     pass
+
+def verification_pending(url):
+    parsed = urlsplit(url)
+    if parsed.hostname not in ('www.instagram.com', 'instagram.com'):
+        return True
+    return any(part in parsed.path.lower() for part in ('/auth_platform/', '/challenge/', '/checkpoint/', '/accounts/login', '/two_factor'))
+
+def wait_for_login(context, page):
+    while True:
+        answer = input('Khi da vao trang chu Instagram, nhan Enter de kiem tra (Q de huy): ').strip()
+        if answer.lower() == 'q':
+            return None
+        pages = [p for p in context.pages if not p.is_closed()]
+        if not pages:
+            raise SetupError('Cua so Chrome da dong. Chay lai file thiet lap neu muon tiep tuc.')
+        active = next((p for p in reversed(pages) if urlsplit(p.url).hostname in ('www.instagram.com', 'instagram.com')), page)
+        if verification_pending(active.url):
+            print('Instagram van dang o buoc dang nhap/xac minh. Chua luu phien, Chrome van duoc giu mo.')
+            print('Neu trang Meta trang: tai lai mot lan bang Ctrl+Shift+R trong Chrome va tu hoan tat CAPTCHA.')
+            print('Neu van khong tai, dung thu dang nhap lien tuc. Go Q de huy va bao Codex.')
+            continue
+        try:
+            return build_session(context.cookies('https://www.instagram.com/'), active.evaluate('navigator.userAgent'))
+        except SetupError:
+            print('Chua co phien hop le. Tiep tuc dang nhap trong Chrome roi nhan Enter de kiem tra lai.')
 
 def build_session(cookies, user_agent):
     selected = {c['name']: c['value'] for c in cookies
@@ -70,8 +96,10 @@ def main():
         page = context.new_page()
         try:
             page.goto('https://www.instagram.com/accounts/login/', wait_until='domcontentloaded', timeout=60000)
-            input('Sau khi da thay trang chu Instagram, quay lai day va nhan Enter: ')
-            session = build_session(context.cookies('https://www.instagram.com/'), page.evaluate('navigator.userAgent'))
+            session = wait_for_login(context, page)
+            if session is None:
+                print('Da huy. Chua luu phien len GitHub.')
+                return
             print('\nSe luu phien vao GitHub Actions secret IG_SESSION cua ' + REPOSITORY)
             print('Workflow trong repo se dung phien nay de doc du lieu Instagram cong khai.')
             print('Cookie duoc ma hoa bang khoa cong khai cua GitHub truoc khi gui; khong luu ra file.')

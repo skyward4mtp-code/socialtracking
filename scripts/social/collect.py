@@ -4,6 +4,8 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import re
+import unicodedata
 from pathlib import Path
 import sqlite3
 import time
@@ -44,15 +46,36 @@ def converted_posts(platform, rows):
             url = 'https://www.facebook.com/skywardmtp'  # plugin does not expose a reliable permalink.
         if not url:
             continue
-        result.append({'url': url, 'title': p.get('text') or 'Bài viết', 'at': iso(p['at']),
+        result.append({'id': str(p['id']) if p.get('id') else None,
+                       'url': url, 'title': p.get('text') or 'Bài viết', 'at': iso(p['at']),
                        'likes': likes, 'comments': comments, 'shares': shares,
                        'rounded': bool(p.get('rounded')), 'permalink': platform != 'facebook' or bool(p.get('url'))})
     return result
 
 def merge_post_snapshots(current, previous, now):
-    combined = {p['url']: {**p, 'stale': True, 'observedAt': p.get('observedAt') or previous.get('postsAt')} for p in previous.get('posts', [])}
-    combined.update({p['url']: {**p, 'stale': False, 'observedAt': iso(now)} for p in current})
-    return sorted(combined.values(), key=lambda p: p['at'], reverse=True)[:5]
+    combined = []
+    def same_post(a, b):
+        if a.get('id') and b.get('id'):
+            return a['id'] == b['id']
+        if a['url'] == b['url']:
+            return True
+        # Migrate old snapshots which discarded Facebook's stable story id.
+        def text(p):
+            return re.sub(r'\s+', '', unicodedata.normalize('NFC', p.get('title', ''))).casefold()
+        x, y = text(a), text(b)
+        return a['at'] == b['at'] and min(len(x), len(y)) >= 40 and (x.startswith(y) or y.startswith(x))
+    for fresh, rows in ((False, previous.get('posts', [])), (True, current)):
+        for p in rows:
+            item = {**p, 'stale': not fresh, 'observedAt': iso(now) if fresh else p.get('observedAt') or previous.get('postsAt')}
+            matches = [i for i, old in enumerate(combined) if same_post(old, item)]
+            if matches:
+                old = combined[matches[0]]
+                if not fresh and (old.get('observedAt') or '') > (item.get('observedAt') or ''):
+                    continue
+                for i in reversed(matches):
+                    combined.pop(i)
+            combined.append(item)
+    return sorted(combined, key=lambda p: p['at'], reverse=True)[:5]
 
 def read_platform(platform, previous, now):
     handle = HANDLES[platform]
@@ -63,12 +86,15 @@ def read_platform(platform, previous, now):
         value = sources.parse_fb_page(page)
         direct_posts = facebook.parse_public_posts(page, handle)
         direct_posts = facebook.expand_public_posts(handle, direct_posts, previous)
-        if os.environ.get('SOCIAL_BROWSER') == '1' and len(direct_posts) < 5:
+        if os.environ.get('SOCIAL_BROWSER') == '1':
             try:
                 from browser_feed import facebook_feed
                 expanded = facebook_feed(handle)
-                if len(expanded) > len(direct_posts):
-                    direct_posts = expanded
+                # Scrolling discovers new stories even when seeds already supplied five old ones.
+                # Preserve the newest main-page story when the browser returns a different subset.
+                merged = {p['id']: p for p in direct_posts}
+                merged.update({p['id']: p for p in expanded})
+                direct_posts = sorted(merged.values(), key=lambda p: -p['at'])[:5]
             except Exception as error:
                 print('facebook browser: ' + type(error).__name__, flush=True)
         if direct_posts:

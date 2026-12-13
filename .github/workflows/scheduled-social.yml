@@ -1,0 +1,13 @@
+name: Scheduled Skyward refresh
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  refresh:
+    uses: ./.github/workflows/social.yml
+    secrets: inherit

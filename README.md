@@ -26,6 +26,10 @@ Facebook có thể chỉ nhúng một số bài trong phản hồi công khai. W
 
 ## Chạy trên máy
 
+### Cập nhật web bằng tay trên Windows
+
+Bấm đúp `cap-nhat-web.cmd`. Công cụ dùng Python và phiên GitHub đã đăng nhập trong Git Credential Manager để gọi workflow hiện có; không gọi Codex/AI, không cần nhập lại cookie. Nếu đã có lượt cập nhật đang chạy, công cụ chờ lượt đó thay vì gửi thêm. Giữ cửa sổ mở đến khi báo `DA CAP NHAT WEB`; kết quả liệt kê từng nền tảng và cảnh báo nguồn cũ/thiếu bài. Khi lỗi, cửa sổ giữ nguyên để đọc thông báo. Việc thu thập vẫn chạy trên GitHub Actions, dùng các secrets hiện có. Sau khi gửi lệnh, đóng cửa sổ CMD không hủy workflow trên GitHub. Máy cần có Python, Git và kết nối mạng.
+
 Python 3.12+, Chrome (`CHROME_BIN` nếu cần). Bộ cuộn feed dự phòng dùng Playwright: `python -m pip install -r scripts/social/requirements.txt`, bật `SOCIAL_BROWSER=1`. Chrome dùng profile tạm, giữ sandbox. Không cần Playwright khi chỉ đọc HTTP.
 
 ```sh
